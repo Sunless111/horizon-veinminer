@@ -1,0 +1,55 @@
+
+name: Build Horizon Veinminer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Veinminer
+        uses: actions/checkout@v4
+        with:
+          ref: v0.3.2
+          persist-credentials: false
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Setup Git
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git config --global url."https://github.com/".insteadOf "ssh://git@github.com/"
+
+      - name: Clone Horizon Mixins
+        run: |
+          git clone https://github.com/horizon-rust/horizon-mixins.git ../horizon-mixins
+          git -C ../horizon-mixins checkout 4342a0bfbe71d4d14185528d64e496d6022f16a1
+
+      - name: Verify Horizon Mixins
+        run: |
+          git -C ../horizon-mixins rev-parse HEAD
+
+      - name: Verify source
+        run: |
+          python3 tools/bundle.py --check
+          python3 tools/test_package.py
+
+      - name: Package Veinminer
+        run: |
+          python3 tools/package.py
+
+      - name: Upload compiled package
+        uses: actions/upload-artifact@v4
+        with:
+          name: horizon-veinminer-0.3.2
+          path: target/veinminer-0.3.2.hnmod
+          if-no-files-
+          found: error
