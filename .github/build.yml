@@ -1,0 +1,40 @@
+
+name: Build Horizon Veinminer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Veinminer v0.3.2
+        uses: actions/checkout@v4
+        with:
+          ref: v0.3.2
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify source
+        run: |
+          python3 tools/bundle.py --check
+          python3 tools/test_package.py
+
+      - name: Package Veinminer
+        run: |
+          python3 tools/package.py
+
+      - name: Upload compiled package
+        uses: actions/upload-artifact@v4
+        with:
+          name: horizon-veinminer-0.3.2
+          path: target/veinminer-0.3.2.hnmod
+          if-no-files-fou
+          nd: error
